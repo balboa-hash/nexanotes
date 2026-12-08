@@ -1,13 +1,13 @@
 # RAPPORT DevSecOps · NexaNotes
 
-Nom(s) :
-Dépôt GitHub :
+Nom(s) : de sousa Hergy
+Dépôt GitHub :https://github.com/balboa-hash/nexanotes.git
 
 ## Jour 1 · Pipeline CI, SAST et secrets
-- Lien de la première exécution verte :
-- Capture de la protection de branche :
-- Findings Semgrep (règle, fichier:ligne, décision, justification) :
-- Findings Gitleaks (règle, fichier, décision, justification) :
+- Lien de la première exécution verte :https://github.com/balboa-hash/nexanotes/actions/runs/47856890402/job/146760166799
+- Capture de la protection de branche : ![Alt text](image.png)
+- Findings Semgrep (règle, fichier:ligne, décision, justification) : ![Alt text](image-1.png)
+- Findings Gitleaks (règle, fichier, décision, justification) :![Alt text](image-2.png)
 
 ## Jour 2 · Dépendances, image et IaC
 - Nombre de CVE HIGH/CRITICAL avant / après (trivy fs, trivy image) :
