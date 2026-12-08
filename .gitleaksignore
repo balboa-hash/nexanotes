@@ -1,0 +1,5 @@
+# Exception pédagogique TP DevSecOps :
+# Secret historique PAPERVAULT_API_KEY détecté dans app/config.py.
+# Clé retirée du code et remplacée par une variable d'environnement.
+# Révocation simulée documentée dans RAPPORT.md.
+ff2fe645c3fe78a9f2e8784910fd34ef607b7490:app/config.py:generic-api-key:8

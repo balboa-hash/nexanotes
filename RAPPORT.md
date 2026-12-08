@@ -7,7 +7,7 @@ Dépôt GitHub :https://github.com/balboa-hash/nexanotes.git
 - Lien de la première exécution verte :https://github.com/balboa-hash/nexanotes/actions/runs/47856890402/job/146760166799
 - Capture de la protection de branche : ![Alt text](image.png)
 - Findings Semgrep (règle, fichier:ligne, décision, justification) : ![Alt text](image-1.png)
-- Findings Gitleaks (règle, fichier, décision, justification) :![Alt text](image-2.png)
+- Findings Gitleaks (règle, fichier, décision, justification) :![Alt text](image-3.png)
 
 ## Jour 2 · Dépendances, image et IaC
 - Nombre de CVE HIGH/CRITICAL avant / après (trivy fs, trivy image) :
