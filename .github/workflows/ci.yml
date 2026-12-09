@@ -1,4 +1,6 @@
+
 name: CI
+
 on:
   push:
     branches: [main]
@@ -25,7 +27,7 @@ jobs:
     container: semgrep/semgrep
     permissions:
       contents: read
-      security-events: write   # publication du SARIF dans l'onglet Security
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep (seules les règles ERROR bloquent)
@@ -43,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0   # tout l'historique Git
+          fetch-depth: 0
       - name: Gitleaks (historique complet, valeurs masquées)
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 \
@@ -79,3 +81,14 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
           trivyignores: .trivyignore
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer Checkov
+        run: pip install checkov
+      - name: Scanner Terraform et Kubernetes
+        run: checkov -d infra/ -d k8s/
+
+        
