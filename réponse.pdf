@@ -1,0 +1,99 @@
+## 4. Contrôles Checkov en échec avant / après et suppressions justifiées
+
+### 4.1 Résultats avant correction
+
+Les premiers scans Checkov ont permis d'identifier plusieurs mauvaises configurations dans les ressources Terraform et Kubernetes.
+
+| Périmètre | Contrôles réussis | Contrôles en échec |
+|---|---:|---:|
+| Terraform (`infra/`) | 9 | 12 |
+| Kubernetes (`k8s/`) | 71 | 19 |
+
+**Principales anomalies Terraform identifiées :**
+- Accès SSH ouvert à `0.0.0.0/0`.
+- Absence de descriptions sur certaines règles du Security Group.
+- Trafic sortant non suffisamment restreint.
+- ACL S3 autorisant un accès public en lecture.
+- Absence de blocage global des accès publics.
+- Absence de chiffrement KMS.
+- Versioning et règles de cycle de vie S3 absents.
+- Absence de journalisation des accès S3.
+
+**Principales anomalies Kubernetes identifiées :**
+- Conteneur exécuté en mode privilégié.
+- Élévation de privilèges autorisée.
+- Exécution possible en tant que root.
+- Absence de profil seccomp.
+- Système de fichiers non configuré en lecture seule.
+- Capabilities Linux non supprimées.
+- Absence de limites et de demandes de ressources.
+- Absence de probes de disponibilité et de santé.
+- Utilisation initiale d'une image avec le tag `latest`.
+- Absence de NetworkPolicy.
+
+### 4.2 Corrections apportées
+
+Les configurations ont été renforcées conformément aux exigences du TP.
+
+**Terraform :**
+- Restriction de l'accès SSH à une plage IP d'administration.
+- Ajout des descriptions des règles réseau.
+- Limitation du trafic sortant au HTTPS.
+- Suppression de l'ACL publique S3.
+- Activation du blocage des accès publics.
+- Chiffrement du bucket avec une clé KMS et rotation activée.
+- Activation du versioning.
+- Mise en place de règles de cycle de vie.
+- Activation de la journalisation des accès.
+
+**Kubernetes :**
+- Désactivation du mode privilégié et de l'élévation de privilèges.
+- Exécution du conteneur avec un UID non privilégié (10001).
+- Activation de `RuntimeDefault` pour seccomp.
+- Passage du système de fichiers en lecture seule.
+- Suppression de toutes les capabilities.
+- Définition des ressources CPU et mémoire.
+- Ajout des probes `readinessProbe` et `livenessProbe`.
+- Désactivation du montage automatique du token ServiceAccount.
+- Ajout d'une NetworkPolicy limitant les flux entrants au port 5000.
+
+### 4.3 Résultats après correction
+
+| Périmètre | Contrôles réussis | Contrôles en échec |
+|---|---:|---:|
+| Terraform (`infra/`) | 24 | 0 |
+| Kubernetes (`k8s/`) | 88 | 0 |
+
+Les deux analyses finales ne présentent plus aucun contrôle en échec. Les contrôles volontairement écartés sont déclarés dans le fichier `.checkov.yaml`.
+
+### 4.4 Suppressions justifiées dans `.checkov.yaml`
+
+Cinq contrôles ont été écartés, chacun accompagné d'une justification et d'une référence de suivi.
+
+| Contrôle | Justification | Ticket |
+|---|---|---|
+| `CKV_AWS_144` | La réplication inter-régions n'est pas nécessaire car les exports sont régénérables. | NEXA-TP4-001 |
+| `CKV2_AWS_62` | Aucun consommateur d'événements S3 n'est prévu dans le projet. | NEXA-TP4-002 |
+| `CKV2_AWS_5` | Le Security Group est associé à l'instance du module bastion, hors de l'extrait étudié. | NEXA-TP4-003 |
+| `CKV2_AWS_64` | La politique KMS est gérée par le socle du compte AWS (landing zone). | NEXA-TP4-004 |
+| `CKV_K8S_43` | Le digest SHA-256 est prévu pour être injecté par le pipeline au moment du déploiement. | NEXA-TP4-005 |
+
+Ces exclusions sont centralisées dans `.checkov.yaml`. Elles permettent de conserver une politique de sécurité cohérente tout en documentant les contrôles qui ne sont pas applicables au périmètre pédagogique.
+
+*Remarque : les références NEXA-TP4-001 à NEXA-TP4-005 sont des identifiants de suivi proposés pour l'exercice et non des tickets réellement créés.*
+
+### 4.5 Validation dans GitHub Actions
+
+Le workflow CI a été exécuté avec succès à la suite de la pull request n°2.
+
+Les six jobs ont obtenu le statut **Success** :
+- `build-test`
+- `sast`
+- `secrets`
+- `sca`
+- `iac`
+- `image-scan`
+
+Le job `iac` confirme que les analyses Checkov Terraform et Kubernetes passent dans l'environnement GitHub Actions.
+
+**Conclusion :** les configurations Terraform et Kubernetes ont été renforcées, les contrôles en échec ont été corrigés ou écartés avec justification, et l'intégration de Checkov dans la CI a été validée.

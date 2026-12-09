@@ -12,10 +12,9 @@ Dépôt GitHub :https://github.com/balboa-hash/nexanotes.git
 ## Jour 2 · Dépendances, image et IaC
 - Nombre de CVE HIGH/CRITICAL avant / après (trivy fs, trivy image) : ![Alt text](image-4.png)
 - Exceptions déclarées (.trivyignore) et justification : ![Alt text](image-5.png)
-- Contrôles Checkov en échec avant / après, suppressions justifiées :
-[label](../re%CC%81ponse)
+- Contrôles Checkov en échec avant / après, suppressions justifiées :[label](r%C3%A9ponse.pdf)
 ## Jour 3 · DAST, SBOM et pipeline complet
-- Alertes ZAP avant / après :
-- SBOM : nombre de composants, dont transitifs ; composant le plus surprenant :
+- Alertes ZAP avant / après :![Alt text](image-2.png) ![Alt text](image-6.png)
+- SBOM : nombre de composants, dont transitifs ; composant le plus surprenant : ![Alt text](image-7.png)
 - Branche piège : quel job a arrêté chaque faille ?
 - Mini-audit : non-conformités trouvées et corrections proposées :
