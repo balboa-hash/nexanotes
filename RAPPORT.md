@@ -10,7 +10,7 @@ Dépôt GitHub :https://github.com/balboa-hash/nexanotes.git
 - Findings Gitleaks (règle, fichier, décision, justification) :![Alt text](image-3.png)
 
 ## Jour 2 · Dépendances, image et IaC
-- Nombre de CVE HIGH/CRITICAL avant / après (trivy fs, trivy image) :
+- Nombre de CVE HIGH/CRITICAL avant / après (trivy fs, trivy image) : ![Alt text](image-4.png)
 - Exceptions déclarées (.trivyignore) et justification :
 - Contrôles Checkov en échec avant / après, suppressions justifiées :
 
