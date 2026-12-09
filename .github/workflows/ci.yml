@@ -1,6 +1,4 @@
-
 name: CI
-
 on:
   push:
     branches: [main]
@@ -14,48 +12,103 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
-
       - run: pip install -r requirements-dev.txt
       - run: pytest -q --junitxml=report.xml
       - run: docker build -t nexanotes:${{ github.sha }} .
 
   sast:
     runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep
-
+    container: semgrep/semgrep
     permissions:
       contents: read
-      security-events: write
-
+      security-events: write   # publication du SARIF dans l'onglet Security
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Semgrep SAST
-        run: |
-          semgrep scan --config p/python --config rules/ \
-            --severity ERROR --error \
-            --sarif --output semgrep.sarif
-
-      - name: Upload SARIF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Semgrep (seules les règles ERROR bloquent)
+        run: >
+          semgrep scan --config p/python --config rules/
+          --severity ERROR --error
+          --sarif --output semgrep.sarif
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: semgrep.sarif
 
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-
-      - name: Gitleaks scan
+          fetch-depth: 0   # tout l'historique Git
+      - name: Gitleaks (historique complet, valeurs masquées)
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 \
             git /repo --redact -v
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Trivy - dépendances (SCA)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+  image-scan:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t nexanotes:${{ github.sha }} .
+      - name: Trivy - image (paquets OS, bibliothèques, configuration)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: nexanotes:${{ github.sha }}
+          scanners: vuln,misconfig,secret
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Checkov - Terraform et Kubernetes (.checkov.yaml lu automatiquement)
+        run: |
+          pip install checkov==3.4.14
+          checkov -d infra/ -d k8s/
+
+  dast:
+    needs: image-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Démarrer NexaNotes (recette éphémère sur le runner)
+        run: |
+          docker build -t nexanotes .
+          docker run -d --name nexanotes -p 5000:5000 nexanotes
+          for i in $(seq 1 30); do curl -fsS http://localhost:5000/health && break; sleep 1; done
+      - name: OWASP ZAP baseline (mode observation)
+        run: |
+          docker run --rm --network host --user root -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5000/notes -c rules.tsv -r zap-report.html -I
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: zap-report.html

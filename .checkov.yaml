@@ -1,0 +1,24 @@
+# Politique Checkov de NexaNotes : contrôles écartés, chacun justifié et relu en pull request.
+# Toute nouvelle ligne doit citer un ticket et être validée par l'équipe sécurité.
+compact: true
+quiet: true
+skip-check:
+  # S3 : réplication inter-régions non requise, les exports sont régénérables.
+  # Ticket : NEXA-TP4-001
+  - CKV_AWS_144
+
+  # S3 : pas de consommateur d'événements, les notifications n'apportent rien ici.
+  # Ticket : NEXA-TP4-002
+  - CKV2_AWS_62
+
+  # Groupe de sécurité attaché à l'instance du module "bastion", hors de cet extrait.
+  # Ticket : NEXA-TP4-003
+  - CKV2_AWS_5
+
+  # KMS : politique de clé gérée par le socle du compte AWS (landing zone), hors dépôt.
+  # Ticket : NEXA-TP4-004
+  - CKV2_AWS_64
+
+  # Kubernetes : le digest @sha256 est injecté par le pipeline au déploiement.
+  # Ticket : NEXA-TP4-005
+  - CKV_K8S_43
