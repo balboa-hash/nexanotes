@@ -19,4 +19,4 @@ spec:
           ports:
             - containerPort: 5000
           securityContext:
-            privileged: false
+            privileged: true
