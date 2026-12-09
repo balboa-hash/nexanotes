@@ -1,6 +1,4 @@
-
 name: CI
-
 on:
   push:
     branches: [main]
@@ -27,7 +25,7 @@ jobs:
     container: semgrep/semgrep
     permissions:
       contents: read
-      security-events: write
+      security-events: write   # publication du SARIF dans l'onglet Security
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep (seules les règles ERROR bloquent)
@@ -45,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0   # tout l'historique Git
       - name: Gitleaks (historique complet, valeurs masquées)
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 \
@@ -86,9 +84,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Installer Checkov
-        run: pip install checkov
-      - name: Scanner Terraform et Kubernetes
-        run: checkov -d infra/ -d k8s/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Checkov - Terraform et Kubernetes (.checkov.yaml lu automatiquement)
+        run: |
+          pip install checkov==3.4.14
+          checkov -d infra/ -d k8s/
 
-        
+  dast:
+    needs: image-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Démarrer NexaNotes (recette éphémère sur le runner)
+        run: |
+          docker build -t nexanotes .
+          docker run -d --name nexanotes -p 5000:5000 nexanotes
+          for i in $(seq 1 30); do curl -fsS http://localhost:5000/health && break; sleep 1; done
+      - name: OWASP ZAP baseline (mode observation)
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5000 -c rules.tsv -r zap-report.html -I
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: zap-report.html

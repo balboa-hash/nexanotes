@@ -6,3 +6,13 @@ __pycache__/
 *.sarif
 sbom*.json
 zap-report.*
+
+# Fichiers locaux et sensibles
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Environnements virtuels Python
+.venv_backup/
+venv/
